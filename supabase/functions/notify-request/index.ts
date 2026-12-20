@@ -189,7 +189,7 @@ export default {
             assignee: "ebx-software-team",
           }),
         }).catch(() => null);
-        results.ai_task = { ok: !!ins?.ok, status: ins?.status ?? 0 };
+        results.ai_task = { ok: !!ins?.ok, status: ins?.status ?? 0, error: ins && !ins.ok ? (await ins.text()).slice(0, 300) : undefined };
       }
 
       if (waToken && waPhoneId && waRecipient) {
