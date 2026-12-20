@@ -124,7 +124,7 @@ export default {
             if (!from || !text) continue;
             const senderName = plain(contacts[0]?.profile?.name ?? "", 80);
 
-            const dbIn = const dbOut = await dbInsert("whatsapp_messages", {
+            const dbIn = await dbInsert("whatsapp_messages", {
               wa_message_id: plain(msg.id, 128),
               sender: from,
               sender_name: senderName,
@@ -135,7 +135,7 @@ export default {
             const reply = await aiReply(text, senderName);
             const sent = await sendWhatsApp(from, reply);
 
-            await dbInsert("whatsapp_messages", {
+            const dbOut = await dbInsert("whatsapp_messages", {
               sender: from,
               sender_name: senderName,
               body: reply,
@@ -169,7 +169,9 @@ export default {
                   "الرد الآلي اللي اتبعت:",
                   plain(reply, 700),
                   "",
-                  "الطلب اتسجل مهمة لفريق البرمجيات. السعر وموعد التسليم والدفع قرارك أنت.",
+                  `حالة الرد على العميل: ${sent.ok ? "اتبعت" : "ما اتبعتش"} (${sent.status ?? 0})`,
+                  `حفظ الرسالة: ${dbIn.ok ? "تمام" : "فشل"} | حفظ الرد: ${dbOut.ok ? "تمام" : "فشل"} | تسجيل المهمة: ${dbTask.ok ? "تمام" : "فشل"}`,
+                  "السعر وموعد التسليم والدفع قرارك أنت.",
                 ].join("\n"),
               );
             }
