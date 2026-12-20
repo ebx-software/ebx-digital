@@ -46,7 +46,7 @@ async function sendWhatsApp(to: string, body: string) {
       }),
     },
   ).catch(() => null);
-  return { ok: !!res?.ok, status: res?.status ?? 0 };
+  return { ok: !!res?.ok, status: res?.status ?? 0, error: res && !res.ok ? (await res.text()).slice(0, 300) : undefined };
 }
 
 async function aiReply(customerText: string, senderName: string) {
