@@ -22,7 +22,7 @@ async function dbInsert(table: string, row: Record<string, unknown>) {
     },
     body: JSON.stringify(row),
   }).catch(() => null);
-  return { ok: !!res?.ok, status: res?.status ?? 0 };
+  return { ok: !!res?.ok, status: res?.status ?? 0, error: res && !res.ok ? (await res.text()).slice(0, 300) : undefined };
 }
 
 async function sendWhatsApp(to: string, body: string) {
@@ -124,7 +124,7 @@ export default {
             if (!from || !text) continue;
             const senderName = plain(contacts[0]?.profile?.name ?? "", 80);
 
-            await dbInsert("whatsapp_messages", {
+            const dbIn = const dbOut = await dbInsert("whatsapp_messages", {
               wa_message_id: plain(msg.id, 128),
               sender: from,
               sender_name: senderName,
@@ -143,7 +143,7 @@ export default {
             });
 
             // Route the request to the software team as a real task.
-            await dbInsert("ai_tasks", {
+            const dbTask = await dbInsert("ai_tasks", {
               source: "whatsapp",
               customer: senderName || from,
               contact: from,
@@ -173,7 +173,7 @@ export default {
                 ].join("\n"),
               );
             }
-            results.push({ from, sent, ownerNotify });
+            results.push({ from, sent, ownerNotify, dbIn, dbOut, dbTask });
           }
         }
       }
