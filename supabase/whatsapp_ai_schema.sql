@@ -25,3 +25,6 @@ create table if not exists public.ai_tasks (
   assignee text check (char_length(assignee) <= 120)
 );
 alter table public.ai_tasks enable row level security;
+
+grant select, insert, update, delete on public.whatsapp_messages to service_role;
+grant select, insert, update, delete on public.ai_tasks to service_role;
