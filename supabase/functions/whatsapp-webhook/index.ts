@@ -17,7 +17,6 @@ async function dbInsert(table: string, row: Record<string, unknown>) {
     method: "POST",
     headers: {
       apikey: key,
-      authorization: `Bearer ${key}`,
       "content-type": "application/json",
       prefer: "return=minimal",
     },
