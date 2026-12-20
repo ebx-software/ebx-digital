@@ -185,7 +185,7 @@ export default {
             contact: plain(r.email),
             request: text.slice(0, 3500),
             brief,
-            status: "new",
+            status: "pending",
             assignee: "ebx-software-team",
           }),
         }).catch(() => null);

@@ -139,7 +139,7 @@ export default {
               sender: from,
               sender_name: senderName,
               body: reply,
-              direction: "outbound_ai",
+              direction: "outbound",
             });
 
             // Route the request to the software team as a real task.
@@ -149,7 +149,7 @@ export default {
               contact: from,
               request: text,
               ai_reply: reply,
-              status: "new",
+              status: "pending",
               assignee: "ebx-software-team",
             });
 
