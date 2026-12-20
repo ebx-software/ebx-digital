@@ -176,7 +176,6 @@ export default {
           method: "POST",
           headers: {
             apikey: sbKey,
-            authorization: `Bearer ${sbKey}`,
             "content-type": "application/json",
             prefer: "return=minimal",
           },
