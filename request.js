@@ -1,6 +1,6 @@
 // EBX DIGITAL request form -> Supabase project_requests.
 // Publishable key is public by design; RLS allows INSERT only, with consent=true.
-// Set WHATSAPP_NUMBER (international, digits only, e.g. 2010xxxxxxxx) to enable the WhatsApp button.
+// Set WHATSAPP_NUMBER (international, digits only) to enable the WhatsApp button.
 const EBX_SUPABASE_URL = "https://tqehcqaowjvogctdxdmn.supabase.co";
 const EBX_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_XsDryMMJO567BTQ1jV4NIQ_b3SC2vjS";
 const EBX_WHATSAPP_NUMBER = ""; // TODO: Eissa to confirm before publishing his number
@@ -8,8 +8,9 @@ const EBX_CONTACT_EMAIL = "eissaabdalmwla7@gmail.com";
 (function () {
   const summaryBtn = [...document.querySelectorAll("button")].find(b => b.textContent.includes("جهّز ملخص"));
   if (!summaryBtn) return;
-  const scope = summaryBtn.closest("section, form, div")?.parentElement || document.body;
-  const fields = () => [...scope.querySelectorAll("input, select, textarea")].filter(el => !el.dataset.ebx);
+  // The six request fields are the last fields before the summary button.
+  const fields = () => [...document.querySelectorAll("input, select, textarea")]
+    .filter(el => !el.dataset.ebx && (el.compareDocumentPosition(summaryBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).slice(-6);
   const wrap = document.createElement("div");
   wrap.dataset.ebx = "1";
   wrap.innerHTML = `<label style="display:block;margin:12px 0 4px">البريد الإلكتروني *</label><input data-ebx="email" type="email" required placeholder="name@example.com" style="width:100%;padding:10px;border-radius:10px">
@@ -28,7 +29,7 @@ const EBX_CONTACT_EMAIL = "eissaabdalmwla7@gmail.com";
   const refresh = () => { const d = collect();
     if (EBX_WHATSAPP_NUMBER) { q("wa").style.display = ""; q("wa").href = `https://wa.me/${EBX_WHATSAPP_NUMBER}?text=${encodeURIComponent(text(d))}`; }
     q("mail").href = `mailto:${EBX_CONTACT_EMAIL}?subject=${encodeURIComponent("طلب مشروع جديد - EBX DIGITAL")}&body=${encodeURIComponent(text(d))}`; };
-  scope.addEventListener("input", refresh); refresh();
+  document.addEventListener("input", refresh); refresh();
   q("send").addEventListener("click", async () => {
     const d = collect(), st = q("status");
     if (!d.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email) || !d.consent) { st.textContent = "من فضلك أكمل الاسم وبريدًا صحيحًا ووافق على التواصل."; return; }
