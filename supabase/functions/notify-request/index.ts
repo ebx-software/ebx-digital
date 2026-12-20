@@ -127,6 +127,99 @@ export default {
       results.email = "not_configured";
     }
 
+    // AI routing: turn the website request into an execution brief for the
+    // software team, save it as a task, and send the brief to Eissa.
+    // Price / delivery date / payment decisions stay with Eissa.
+    try {
+      const aiKey = Deno.env.get("AI_API_KEY");
+      let brief = "";
+      if (aiKey) {
+        for (const model of ["glm-4.7-flash", "glm-4.1v-thinking-flash"]) {
+          const res = await fetch("https://aiapi-pro.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${aiKey}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                {
+                  role: "system",
+                  content:
+                    "أنت منسق تنفيذ في EBX DIGITAL. حوّل طلب العميل إلى بريف تنفيذ مختصر بالعربية: فهم الطلب، المعلومات الناقصة، خطوات التنفيذ بالترتيب، مين ينفذ كل خطوة (تصميم/محتوى/برمجة/مراجعة)، ونقطة قرار صاحب العمل (السعر وموعد التسليم والدفع). لا تخترع معلومات ولا تحدد سعرًا أو موعدًا.",
+                },
+                { role: "user", content: text.slice(0, 2500) },
+              ],
+              max_tokens: 600,
+              temperature: 0.3,
+            }),
+          }).catch(() => null);
+          if (!res?.ok) continue;
+          const data = await res.json().catch(() => null);
+          const t = data?.choices?.[0]?.message?.content;
+          if (typeof t === "string" && t.trim()) {
+            brief = t.trim().slice(0, 3000);
+            break;
+          }
+        }
+      }
+      if (!brief) {
+        brief =
+          "بريف تنفيذ يدوي: مراجعة الطلب، التواصل مع العميل لتأكيد التفاصيل، قرار السعر وموعد التسليم من صاحب العمل، ثم التنفيذ والمراجعة والتسليم.";
+      }
+
+      const sbUrl = Deno.env.get("SUPABASE_URL");
+      const sbKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (sbUrl && sbKey) {
+        const ins = await fetch(`${sbUrl}/rest/v1/ai_tasks`, {
+          method: "POST",
+          headers: {
+            apikey: sbKey,
+            authorization: `Bearer ${sbKey}`,
+            "content-type": "application/json",
+            prefer: "return=minimal",
+          },
+          body: JSON.stringify({
+            source: "website",
+            customer: plain(r.name),
+            contact: plain(r.email),
+            request: text.slice(0, 3500),
+            brief,
+            status: "new",
+            assignee: "ebx-software-team",
+          }),
+        }).catch(() => null);
+        results.ai_task = { ok: !!ins?.ok, status: ins?.status ?? 0 };
+      }
+
+      if (waToken && waPhoneId && waRecipient) {
+        const res = await fetch(
+          `https://graph.facebook.com/v25.0/${waPhoneId}/messages`,
+          {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${waToken}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({
+              messaging_product: "whatsapp",
+              recipient_type: "individual",
+              to: waRecipient,
+              type: "text",
+              text: {
+                preview_url: false,
+                body: `بريف تنفيذ الطلب - EBX DIGITAL\n\n${brief}`.slice(0, 3900),
+              },
+            }),
+          },
+        ).catch(() => null);
+        results.whatsapp_brief = { ok: !!res?.ok, status: res?.status ?? 0 };
+      }
+    } catch (e) {
+      results.ai_routing = { ok: false, error: String(e).slice(0, 200) };
+    }
+
     console.log("notify-request", JSON.stringify(results));
     return Response.json({ ok: true, results });
   },
